@@ -385,6 +385,12 @@ const lfOpen = new Set();
 let lfQuery = "";
 const ltFields = () => state.ltypes.size ? [...state.ltypes] : ["tx","su","au"];
 
+// Courses hidden from the catalogue. Their data stays in the course files:
+// remove an id here to show that course again.
+// Active-shooter / armed-intruder courses: US-specific, not relevant for the European catalogue.
+const HIDDEN_COURSES = new Set([17397112, 17398425, 17399900, 17403627, 17406004, 17406005, 17424336, 17424339, 17424342, 17435056, 17492566, 17502184, 17512310, 17513964, 17522223, 17528301, 17528307, 17532255, 17544320, 17564595, 17568674, 17569768, 17584198, 17599250, 17600401, 17600402, 17600403, 17611890, 17618631, 17618632, 17618636, 17618645, 17621061, 17624668, 17626693, 17626694, 17626695, 17626696, 17626697, 17626698, 17626699, 17626700, 17626733, 17626734, 17639503, 17639512, 17641791, 17641811, 17642036, 17642045, 17642234, 17642235, 17642236, 17642237, 17642238, 17642239, 17642327, 17642338, 17643142, 17643152, 17646925, 17646935, 17649036, 17651139, 17651148, 17665687, 17666277, 17669455, 17676976, 17678009]);
+const HID = {n:0, mins:0, multi:0};
+
 function hydrate(rows, ci){
   // [id,title,pub,tops,subs,dur,tx,su,au,lvls,rating10,rc,feats,desc,days,mobile]
   for(const [ri,r] of rows.entries()){
@@ -395,6 +401,7 @@ function hydrate(rows, ci){
     c.hay = (c.t+" \u0001 "+(META.pubs[c.p]||"")+" \u0001 "+c.desc).toLowerCase();
     c.tl = c.t.toLowerCase();
     c.ci = ci; c.ri = ri; c.desc0 = c.desc;
+    if(HIDDEN_COURSES.has(c.id)){ HID.n++; HID.mins += c.d; if(c.langs.length>1) HID.multi++; continue; }
     COURSES.push(c); BYID.set(c.id,c);
   }
 }
@@ -461,10 +468,10 @@ function renderStatic(){
   $("#f-lvl").value = state.lvl;
   $("#sort").innerHTML = [["rel","sortRel"],["rate","sortRate"],["new","sortNew"],["short","sortShort"],["long","sortLong"],["az","sortAz"]].filter(([v])=>SHOW_RATINGS||v!=="rate").map(([v,k])=>`<option value="${v}">${t(k)}</option>`).join("");
   $("#sort").value = state.sort;
-  $("#s-courses").textContent = fmt(META.total);
+  $("#s-courses").textContent = fmt(META.total - HID.n);
   $("#s-cats").textContent = fmt(META.cats.length);
-  $("#s-hours").textContent = fmt(META.hours);
-  $("#s-multi").textContent = fmt(META.multi);
+  $("#s-hours").textContent = fmt(Math.round(META.hours - HID.mins/60));
+  $("#s-multi").textContent = fmt(META.multi - HID.multi);
   const news = META.newest.map(id=>BYID.get(id)).filter(Boolean);
   $("#newbar").hidden = !news.length;
   $("#newbar").innerHTML = `<strong>${t("newLabel")}</strong><span>${t("newText")}</span>` + news.map(c=>`<button data-open="${c.id}" title="${esc(c.t)}">${esc(c.t.length>38?c.t.slice(0,36)+"…":c.t)}</button>`).join("");
